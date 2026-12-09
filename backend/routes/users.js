@@ -1,4 +1,6 @@
 ﻿const express = require("express");
+const multer = require("multer");
+const { v2: cloudinary } = require("cloudinary");
 const mongoose = require("mongoose");
 const User = require("../models/User");
 const Post = require("../models/Post");
@@ -6,6 +8,41 @@ const Notification = require("../models/Notification");
 const { protect } = require("../middleware/auth");
 const publicUser = require("../utils/publicUser");
 
+
+const avatarUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+    files: 1
+  },
+  fileFilter: (req, file, callback) => {
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!allowedTypes.includes(file.mimetype)) {
+      const error = new Error("Only JPG, PNG, and WEBP images are allowed.");
+      error.status = 400;
+      return callback(error);
+    }
+
+    callback(null, true);
+  }
+});
+
+function uploadAvatarToCloudinary(buffer, options) {
+  return new Promise((resolve, reject) => {
+    cloudinary.uploader.upload_stream(
+      options,
+      (error, result) => {
+        if (error) return reject(error);
+        resolve(result);
+      }
+    ).end(buffer);
+  });
+}
 const router = express.Router();
 
 router.use(protect);
@@ -65,10 +102,85 @@ router.get("/search", async (req, res) => {
   });
 });
 
+
+router.post("/me/avatar", avatarUpload.single("avatar"), async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a profile picture."
+      });
+    }
+
+    const {
+      CLOUDINARY_CLOUD_NAME,
+      CLOUDINARY_API_KEY,
+      CLOUDINARY_API_SECRET
+    } = process.env;
+
+    if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+      return res.status(503).json({
+        success: false,
+        message: "Profile picture storage is not configured."
+      });
+    }
+
+    cloudinary.config({
+      cloud_name: CLOUDINARY_CLOUD_NAME,
+      api_key: CLOUDINARY_API_KEY,
+      api_secret: CLOUDINARY_API_SECRET
+    });
+
+    const result = await uploadAvatarToCloudinary(req.file.buffer, {
+      folder: "kampusly/avatars",
+      public_id: `user_${req.user._id}`,
+      overwrite: true,
+      invalidate: true,
+      resource_type: "image",
+      transformation: [
+        {
+          width: 600,
+          height: 600,
+          crop: "fill",
+          gravity: "face",
+          quality: "auto",
+          fetch_format: "auto"
+        }
+      ]
+    });
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        avatar: result.secure_url,
+        avatarPublicId: result.public_id
+      },
+      {
+        new: true,
+        runValidators: true
+      }
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Your account could not be found."
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "Profile picture uploaded successfully.",
+      user: publicUser(user)
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 router.patch("/me/profile", async (req, res, next) => {
   try {
     const allowed = [
-      "name", "bio", "avatar", "location", "interests",
+      "name", "username", "bio", "location", "interests",
       "department", "faculty", "matricNumber", "website"
     ];
     const updates = {};
@@ -79,6 +191,29 @@ router.patch("/me/profile", async (req, res, next) => {
       }
     }
 
+
+    if (updates.username !== undefined) {
+      updates.username = updates.username.trim().toLowerCase().replace(/^@/, "");
+
+      if (!/^[a-z0-9_.]{3,24}$/.test(updates.username)) {
+        return res.status(400).json({
+          success: false,
+          message: "Username must be 3–24 characters and contain only letters, numbers, underscores, or periods."
+        });
+      }
+
+      const existingUsername = await User.findOne({
+        username: updates.username,
+        _id: { $ne: req.user._id }
+      });
+
+      if (existingUsername) {
+        return res.status(409).json({
+          success: false,
+          message: "That username is already taken."
+        });
+      }
+    }
     if (updates.name !== undefined &&
         (typeof updates.name !== "string" ||
          updates.name.trim().length < 2 ||
@@ -328,3 +463,6 @@ router.delete("/:id/follow", async (req, res, next) => {
 });
 
 module.exports = router;
+
+
+

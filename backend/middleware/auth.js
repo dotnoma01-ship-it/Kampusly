@@ -62,4 +62,22 @@ function adminOnly(req, res, next) {
   next();
 }
 
-module.exports = { protect, adminOnly };
+const VENDOR_ROLES = new Set([
+  "seller",
+  "food_vendor",
+  "laundry_provider",
+  "grocery_shopper",
+  "school_items_vendor"
+]);
+
+function vendorOnly(req, res, next) {
+  if (!req.user || !VENDOR_ROLES.has(req.user.role)) {
+    return res.status(403).json({
+      success: false,
+      message: "Vendor access is required."
+    });
+  }
+  next();
+}
+
+module.exports = { protect, adminOnly, vendorOnly, VENDOR_ROLES };

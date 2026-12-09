@@ -17,6 +17,7 @@ const {
   apiRequest,
   hasUsableStoredSession,
   isStudentPortalRole,
+  isVendorPortalRole,
   saveSession,
 } = await import("../src/lib/api.js");
 
@@ -52,13 +53,30 @@ test("malformed tokens clear the complete session", () => {
   assert.equal(localStorage.getItem("kampuslyToken"), null);
 });
 
-test("only the five student-facing roles are permitted", () => {
-  for (const role of ["student", "seller", "food_vendor", "laundry_provider", "grocery_shopper"]) {
+test("student and vendor roles are permitted in the shared portal", () => {
+  assert.equal(isStudentPortalRole("student"), true);
+
+  const vendorRoles = ["seller", "food_vendor", "laundry_provider", "grocery_shopper", "school_items_vendor"];
+  for (const role of vendorRoles) {
     assert.equal(isStudentPortalRole(role), true);
+    assert.equal(isVendorPortalRole(role), true);
   }
 
+  assert.equal(isVendorPortalRole("student"), false);
   assert.equal(isStudentPortalRole("admin"), false);
+  assert.equal(isVendorPortalRole("admin"), false);
   assert.equal(isStudentPortalRole("unknown"), false);
+});
+
+test("saving a new session synchronizes both profile storage keys", () => {
+  const student = { id: "student-1", role: "student" };
+  const vendor = { id: "vendor-1", role: "seller" };
+
+  saveSession(tokenWith({ exp: Math.floor(Date.now() / 1000) + 3600 }), student);
+  saveSession(tokenWith({ exp: Math.floor(Date.now() / 1000) + 3600 }), vendor);
+
+  assert.deepEqual(JSON.parse(localStorage.getItem("kampuslyProfile")), vendor);
+  assert.deepEqual(JSON.parse(localStorage.getItem("kampuslyUser")), vendor);
 });
 
 test("server and network validation failures retain a valid stored session", async () => {

@@ -1,0 +1,25 @@
+warning: in the working copy of 'backend/routes/users.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/pages/student/UserProfile.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/pages/student/wallet/Wallet.jsx', LF will be replaced by CRLF the next time Git touches it
+ backend/middleware/auth.js              |  20 [32m+[m[31m-[m
+ backend/models/Transaction.js           | 101 [32m+++++[m[31m-[m
+ backend/models/User.js                  |   6 [32m+[m
+ backend/package-lock.json               |  19 [32m++[m
+ backend/package.json                    |   1 [32m+[m
+ backend/routes/auth.js                  |  71 [32m++++[m[31m-[m
+ backend/routes/products.js              |   8 [32m+[m[31m-[m
+ backend/routes/users.js                 | 140 [32m++++++++[m[31m-[m
+ backend/server.js                       | 112 [32m+++++[m[31m--[m
+ package-lock.json                       |  19 [32m++[m
+ package.json                            |   1 [32m+[m
+ src/App.css                             |  47 [32m+++[m
+ src/App.jsx                             |   4 [32m+[m
+ src/lib/api.js                          |   4 [31m-[m
+ src/pages/public/Login.jsx              |  25 [32m+[m[31m-[m
+ src/pages/public/Register.jsx           | 138 [32m++++++++[m[31m-[m
+ src/pages/student/UserProfile.jsx       | 429 [32m++++++++++++++++++++++++[m[31m-[m
+ src/pages/student/wallet/FundWallet.jsx | 533 [32m++++++++++++++++++[m[31m--------------[m
+ src/pages/student/wallet/Wallet.css     |   2 [32m+[m
+ src/pages/student/wallet/Wallet.jsx     |   4 [32m+[m[31m-[m
+ test/session.test.mjs                   |   9 [32m+[m[31m-[m
+ 21 files changed, 1393 insertions(+), 300 deletions(-)

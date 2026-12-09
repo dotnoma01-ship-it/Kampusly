@@ -43,6 +43,10 @@ const userSchema = new mongoose.Schema({
     default: "",
     maxlength: 2048
   },
+  avatarPublicId: {
+    type: String,
+    default: ""
+  },
   location: {
     type: String,
     default: "",
@@ -73,6 +77,7 @@ const userSchema = new mongoose.Schema({
       "food_vendor",
       "laundry_provider",
       "grocery_shopper",
+      "school_items_vendor",
       "admin"
     ],
     default: "student"
@@ -96,3 +101,4 @@ userSchema.methods.comparePassword = function (candidatePassword) {
 };
 
 module.exports = mongoose.model("User", userSchema);
+

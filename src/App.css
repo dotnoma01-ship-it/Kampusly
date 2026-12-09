@@ -2094,6 +2094,53 @@ transition-duration: 0.01ms !important;
 }
 }
 
+.register-vendor-fields {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  margin-top: 12px;
+  border: 1px solid #dfe9e1;
+  border-radius: 16px;
+  background: #f7faf8;
+}
+
+.register-vendor-fields textarea,
+.register-vendor-fields input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.register-vendor-fields textarea {
+  min-height: 86px;
+  resize: vertical;
+  border: 1px solid #dfe6e1;
+  border-radius: 10px;
+  padding: 12px;
+  font: inherit;
+}
+
+.register-vendor-hours {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.register-checkbox {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-weight: 700 !important;
+}
+
+.register-checkbox input {
+  width: 16px;
+  height: 16px;
+}
+
 /* ========================================
    KAMPUSLY LOGIN PAGE
 ======================================== */

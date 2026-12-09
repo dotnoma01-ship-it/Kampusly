@@ -18,6 +18,7 @@ import {
   Utensils,
   Users,
   X,
+  ShoppingBag,
 } from "lucide-react";
 import { apiRequest } from "../../../lib/api";
 import "./ServiceCategory.css";
@@ -53,6 +54,7 @@ function ServiceCategory() {
   const [showListingForm, setShowListingForm] = useState(false);
   const [submittingListing, setSubmittingListing] = useState(false);
   const [listingForm, setListingForm] = useState({ title: "", description: "", price: "", condition: "good", location: "" });
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
 
   const loadListings = useCallback(async () => {
     if (!category || categoryId === "student-requests") {
@@ -162,6 +164,24 @@ function ServiceCategory() {
       setFeedback(response.message || "Listing status updated.");
     } catch (requestError) {
       setFeedback(requestError.message || "Listing status could not be updated.");
+    }
+
+    async function placeOrder(item) {
+      if (orderSubmitting) return;
+      setOrderSubmitting(true);
+      setFeedback("");
+      try {
+        const response = await apiRequest("/orders", {
+          method: "POST",
+          body: JSON.stringify({ productId: item._id, quantity: 1 }),
+        });
+        setSelectedItem(null);
+        setFeedback(response.message || "Order placed successfully.");
+      } catch (requestError) {
+        setFeedback(requestError.message || "Order could not be placed.");
+      } finally {
+        setOrderSubmitting(false);
+      }
     }
   }
 
@@ -284,6 +304,11 @@ function ServiceCategory() {
             <div className="service-detail-info"><span>Posted by</span><strong>{selectedItem.seller?.name || selectedItem.seller?.username || "Kampusly seller"}</strong></div>
             <div className="service-detail-info"><span>Location</span><strong>{selectedItem.location || "Not provided"}</strong></div>
             <button type="button" className="service-detail-contact" onClick={() => { setSelectedItem(null); if (selectedItem.seller?._id) navigate(`/student/users/${selectedItem.seller._id}`); }}><MessageCircle size={17} />View seller profile</button>
+            {selectedItem.status === "available" && (
+              <button type="button" className="service-detail-contact" onClick={() => placeOrder(selectedItem)} disabled={orderSubmitting}>
+                <ShoppingBag size={17} />{orderSubmitting ? "Processing wallet payment..." : `Pay wallet & place order — ${formatPrice(selectedItem.price)}`}
+              </button>
+            )}
           </section>
         </div>
       )}

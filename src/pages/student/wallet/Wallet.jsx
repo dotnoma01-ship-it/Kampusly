@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import StudentSidebar from "../StudentSidebar";
 import { useCallback, useEffect, useMemo } from "react";
 import {
@@ -265,7 +265,7 @@ function Wallet() {
                 : wallet
                   ? formatMoney(balance)
                   : "—"
-              : "â‚¦ â€¢â€¢â€¢â€¢â€¢â€¢"}
+              : "\u20A6 \u2022\u2022\u2022\u2022\u2022\u2022"}
           </h2>
 
           <div className="kw-wallet-number-row">

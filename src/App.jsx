@@ -19,6 +19,8 @@ import Notifications from "./pages/student/notifications/Notifications";
 import Services from "./pages/student/services/Services";
 import ServiceCategory from "./pages/student/services/ServiceCategory";
 import RequireStudentAuth from "./components/RequireStudentAuth";
+import RequireVendorAuth from "./components/RequireVendorAuth";
+import VendorDashboard from "./pages/vendor/VendorDashboard";
 
 import {
   ArrowRight,
@@ -584,6 +586,8 @@ function App() {
       <Route path="/login" element={<Login />} />
 
       <Route path="/forgot-password" element={<ForgotPassword />} />
+
+      <Route path="/vendor/dashboard" element={<RequireVendorAuth><VendorDashboard /></RequireVendorAuth>} />
 
       <Route path="/student/dashboard" element={protectStudentRoute(<Dashboard />)} />
 

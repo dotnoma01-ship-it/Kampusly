@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env?.VITE_API_URL || "http://localhost:5001/api";
+﻿const API_BASE = import.meta.env?.VITE_API_URL || "http://localhost:5001/api";
 
 const SESSION_KEYS = [
   "kampuslyToken", "kampuslyProfile", "kampuslyUser", "kampuslyName",
@@ -12,10 +12,23 @@ export const STUDENT_PORTAL_ROLES = new Set([
   "food_vendor",
   "laundry_provider",
   "grocery_shopper",
+  "school_items_vendor",
+]);
+
+export const VENDOR_PORTAL_ROLES = new Set([
+  "seller",
+  "food_vendor",
+  "laundry_provider",
+  "grocery_shopper",
+  "school_items_vendor",
 ]);
 
 export function isStudentPortalRole(role) {
   return STUDENT_PORTAL_ROLES.has(role);
+}
+
+export function isVendorPortalRole(role) {
+  return VENDOR_PORTAL_ROLES.has(role);
 }
 
 export function getToken() {
@@ -40,10 +53,14 @@ export function getStoredProfile() {
   return null;
 }
 
-export function saveSession(token, user) {
+export function saveSession(token, user, { notify = true } = {}) {
   localStorage.setItem("kampuslyToken", token);
   localStorage.setItem("kampuslyProfile", JSON.stringify(user));
   localStorage.setItem("kampuslyUser", JSON.stringify(user));
+
+  if (notify && typeof window !== "undefined") {
+    window.dispatchEvent(new Event("kampusly:session-updated"));
+  }
 }
 
 export function clearSession() {
@@ -77,6 +94,11 @@ export function hasUsableStoredSession() {
   return true;
 }
 
+export function hasUsableToken() {
+  const token = getToken();
+  return Boolean(token && !isTokenExpired(token));
+}
+
 export async function apiRequest(path, options = {}) {
   const token = getToken();
   const isFormData = options.body instanceof FormData;
@@ -101,3 +123,4 @@ export async function apiRequest(path, options = {}) {
 
   return data;
 }
+

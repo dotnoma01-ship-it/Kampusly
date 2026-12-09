@@ -1,7 +1,8 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
 Home,
+Building2,
 Newspaper,
 ShoppingBag,
 Package,
@@ -15,7 +16,7 @@ LogOut,
 X,
 } from "lucide-react";
 import "./StudentSidebar.css";
-import { clearSession } from "../../lib/api";
+import { clearSession, getStoredProfile } from "../../lib/api";
 
 const navigationGroups = [
 {
@@ -95,10 +96,37 @@ return pathname === itemPath;
 return pathname === itemPath;
 }
 
+const VENDOR_ROLES = new Set([
+  "seller",
+  "food_vendor",
+  "laundry_provider",
+  "grocery_shopper",
+  "school_items_vendor",
+]);
+
 export default function StudentSidebar({ onNavigate }) {
 const navigate = useNavigate();
 const location = useLocation();
 const [showLogoutModal, setShowLogoutModal] = useState(false);
+
+const profile = getStoredProfile();
+const isVendor = VENDOR_ROLES.has(profile?.role);
+
+const visibleNavigationGroups = isVendor
+  ? [
+      {
+        label: "BUSINESS",
+        items: [
+          {
+            name: "Business Overview",
+            icon: Building2,
+            path: "/vendor/dashboard",
+          },
+        ],
+      },
+      ...navigationGroups,
+    ]
+  : navigationGroups;
 
 function handleNavigation(path) {
 if (onNavigate) {
@@ -142,7 +170,7 @@ aria-label="Kampusly home"
     </button>
 
     <div className="kampusly-sidebar-navigation">
-      {navigationGroups.map((group) => (
+      {visibleNavigationGroups.map((group) => (
         <section
           className="kampusly-sidebar-group"
           key={group.label}
@@ -260,3 +288,4 @@ aria-label="Kampusly home"
 
 );
 }
+

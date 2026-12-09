@@ -22,6 +22,22 @@ email: "",
 role: "student",
 password: "",
 confirmPassword: "",
+vendorProfile: {
+  businessName: "",
+  description: "",
+  location: "",
+  phone: "",
+  email: "",
+  operatingHours: { days: "", opensAt: "", closesAt: "" },
+  foodCategories: [],
+  laundryServices: [],
+  groceryCategories: [],
+  productCategories: [],
+  services: [],
+  pricing: "",
+  deliveryAvailable: false,
+  collectionAvailable: false,
+},
 };
 
 const availableRoles = [
@@ -55,6 +71,12 @@ title: "Grocery Shopper",
 description: "Help students purchase groceries.",
 icon: ShoppingBasket,
 },
+{
+id: "school_items_vendor",
+title: "School Items Vendor",
+description: "Sell books, stationery and campus essentials.",
+icon: GraduationCap,
+},
 ];
 
 function Register() {
@@ -83,6 +105,41 @@ setErrors((previous) => ({
 setSuccessMessage("");
 
 
+};
+
+const handleVendorChange = (event) => {
+  const { name, value, type, checked } = event.target;
+
+  setForm((previous) => ({
+    ...previous,
+    vendorProfile: {
+      ...previous.vendorProfile,
+      [name]: type === "checkbox" ? checked : value,
+    },
+  }));
+};
+
+const handleListChange = (name, value) => {
+  setForm((previous) => ({
+    ...previous,
+    vendorProfile: {
+      ...previous.vendorProfile,
+      [name]: value.split(",").map((item) => item.trim()).filter(Boolean),
+    },
+  }));
+};
+
+const handleOperatingHoursChange = (name, value) => {
+  setForm((previous) => ({
+    ...previous,
+    vendorProfile: {
+      ...previous.vendorProfile,
+      operatingHours: {
+        ...previous.vendorProfile.operatingHours,
+        [name]: value,
+      },
+    },
+  }));
 };
 
 // A user can select only one role at a time.
@@ -140,6 +197,13 @@ if (!form.confirmPassword) {
   newErrors.confirmPassword = "Your passwords do not match.";
 }
 
+if (form.role !== "student") {
+  const vendor = form.vendorProfile;
+  if (!vendor.businessName.trim()) newErrors.businessName = "Please enter your business name.";
+  if (!vendor.location.trim()) newErrors.businessLocation = "Please enter your business location.";
+  if (!vendor.phone.trim()) newErrors.businessPhone = "Please enter a contact phone number.";
+}
+
 return newErrors;
 
 
@@ -169,6 +233,7 @@ const handleSubmit = async (event) => {
         email: form.email.trim(),
         password: form.password,
         role: form.role,
+        ...(form.role !== "student" ? { vendorProfile: form.vendorProfile } : {}),
       }),
     });
 
@@ -179,7 +244,10 @@ const handleSubmit = async (event) => {
     saveSession(data.token, data.user);
 
     setSuccessMessage(data.message || "Your account has been created.");
-    navigate("/student/dashboard", { replace: true });
+    navigate(
+      form.role !== "student" ? "/vendor/dashboard" : "/student/dashboard",
+      { replace: true }
+    );
   } catch (error) {
     setErrors((previous) => ({
       ...previous,
@@ -405,6 +473,74 @@ return ( <main className="register-page"> <header className="register-header"> <
               start using Kampusly. You can manage your activities
               from your account.
             </span>
+
+            {form.role !== "student" && (
+              <div className="register-vendor-fields">
+                <div className="register-field">
+                  <label htmlFor="businessName">Business name</label>
+                  <input id="businessName" name="businessName" value={form.vendorProfile.businessName} onChange={handleVendorChange} placeholder="Enter your business name" />
+                  {errors.businessName && <span className="register-error">{errors.businessName}</span>}
+                </div>
+
+                <div className="register-field">
+                  <label htmlFor="businessDescription">Business description</label>
+                  <textarea id="businessDescription" name="description" value={form.vendorProfile.description} onChange={handleVendorChange} placeholder="Describe your business" maxLength={1500} />
+                </div>
+
+                <div className="register-field">
+                  <label htmlFor="businessLocation">Business location</label>
+                  <input id="businessLocation" name="location" value={form.vendorProfile.location} onChange={handleVendorChange} placeholder="Street, campus area or city" />
+                  {errors.businessLocation && <span className="register-error">{errors.businessLocation}</span>}
+                </div>
+
+                <div className="register-field">
+                  <label htmlFor="businessPhone">Contact phone</label>
+                  <input id="businessPhone" name="phone" value={form.vendorProfile.phone} onChange={handleVendorChange} placeholder="+234..." />
+                  {errors.businessPhone && <span className="register-error">{errors.businessPhone}</span>}
+                </div>
+
+                {form.role === "food_vendor" && (
+                  <div className="register-field">
+                    <label htmlFor="foodCategories">Food categories</label>
+                    <input id="foodCategories" value={form.vendorProfile.foodCategories.join(", ")} onChange={(event) => handleListChange("foodCategories", event.target.value)} placeholder="Rice dishes, Snacks, Drinks" />
+                  </div>
+                )}
+
+                {form.role === "laundry_provider" && (
+                  <div className="register-field">
+                    <label htmlFor="laundryServices">Laundry services and pricing</label>
+                    <input id="laundryServices" value={form.vendorProfile.laundryServices.join(", ")} onChange={(event) => handleListChange("laundryServices", event.target.value)} placeholder="Wash, Dry cleaning, Ironing" />
+                    <textarea name="pricing" value={form.vendorProfile.pricing} onChange={handleVendorChange} placeholder="Describe prices, for example: Shirts ₦500" maxLength={1000} />
+                  </div>
+                )}
+
+                {form.role === "grocery_shopper" && (
+                  <div className="register-field">
+                    <label htmlFor="groceryCategories">Grocery categories</label>
+                    <input id="groceryCategories" value={form.vendorProfile.groceryCategories.join(", ")} onChange={(event) => handleListChange("groceryCategories", event.target.value)} placeholder="Fresh produce, Provisions, Drinks" />
+                    <label className="register-checkbox"><input type="checkbox" name="deliveryAvailable" checked={form.vendorProfile.deliveryAvailable} onChange={handleVendorChange} /> Delivery available</label>
+                  </div>
+                )}
+
+                {["seller", "school_items_vendor"].includes(form.role) && (
+                  <div className="register-field">
+                    <label htmlFor="productCategories">Product categories</label>
+                    <input id="productCategories" value={form.vendorProfile.productCategories.join(", ")} onChange={(event) => handleListChange("productCategories", event.target.value)} placeholder="Textbooks, Stationery, Gadgets" />
+                    <label className="register-checkbox"><input type="checkbox" name="deliveryAvailable" checked={form.vendorProfile.deliveryAvailable} onChange={handleVendorChange} /> Delivery available</label>
+                    <label className="register-checkbox"><input type="checkbox" name="collectionAvailable" checked={form.vendorProfile.collectionAvailable} onChange={handleVendorChange} /> Collection available</label>
+                  </div>
+                )}
+
+                <div className="register-field">
+                  <label htmlFor="operatingDays">Operating days</label>
+                  <input id="operatingDays" value={form.vendorProfile.operatingHours.days} onChange={(event) => handleOperatingHoursChange("days", event.target.value)} placeholder="Monday to Saturday" />
+                  <div className="register-vendor-hours">
+                    <input aria-label="Opening time" type="time" value={form.vendorProfile.operatingHours.opensAt} onChange={(event) => handleOperatingHoursChange("opensAt", event.target.value)} />
+                    <input aria-label="Closing time" type="time" value={form.vendorProfile.operatingHours.closesAt} onChange={(event) => handleOperatingHoursChange("closesAt", event.target.value)} />
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="register-admin-note">
               <ShieldCheck size={16} />

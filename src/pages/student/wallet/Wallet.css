@@ -170,6 +170,7 @@
 }
 
 .kw-balance-amount {
+  color: #ffffff;
   position: relative;
   z-index: 1;
   margin: 25px 0 30px;
@@ -676,6 +677,7 @@
   }
 
   .kw-balance-amount {
+  color: #ffffff;
     margin: 24px 0;
     font-size: 35px;
   }

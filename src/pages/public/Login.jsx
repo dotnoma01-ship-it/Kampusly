@@ -12,7 +12,7 @@ import {
   Mail,
   Check,
 } from "lucide-react";
-import { apiRequest, saveSession } from "../../lib/api";
+import { apiRequest, clearSession, isVendorPortalRole, saveSession } from "../../lib/api";
 
 const initialForm = {
   email: "",
@@ -85,16 +85,34 @@ function Login() {
         throw new Error("The server returned an incomplete login response.");
       }
 
-      saveSession(data.token, data.user);
+      clearSession();
+      const { user } = await apiRequest("/auth/me", {
+        headers: { Authorization: `Bearer ${data.token}` },
+      });
+
+      if (!user) {
+        throw new Error("The server could not verify the signed-in account.");
+      }
+
+      saveSession(data.token, user);
 
       setSuccessMessage(data.message || "Login successful.");
       const destination = location.state?.from;
-      navigate(
-        typeof destination === "string" && destination.startsWith("/student/")
-          ? destination
-          : "/student/dashboard",
-        { replace: true }
-      );
+      if (isVendorPortalRole(user.role)) {
+        navigate(
+          typeof destination === "string" && destination.startsWith("/vendor/")
+            ? destination
+            : "/vendor/dashboard",
+          { replace: true }
+        );
+      } else {
+        navigate(
+          typeof destination === "string" && destination.startsWith("/student/")
+            ? destination
+            : "/student/dashboard",
+          { replace: true }
+        );
+      }
     } catch (error) {
       setErrors((previous) => ({
         ...previous,

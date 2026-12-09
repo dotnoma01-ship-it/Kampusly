@@ -4,7 +4,7 @@ import {
   apiRequest,
   clearSession,
   getToken,
-  hasUsableStoredSession,
+  hasUsableToken,
   isStudentPortalRole,
   saveSession,
 } from "../lib/api";
@@ -13,19 +13,24 @@ export default function RequireStudentAuth({ children }) {
   const location = useLocation();
   const requestVersion = useRef(0);
   const [status, setStatus] = useState(() => (
-    hasUsableStoredSession() ? "checking" : "signed-out"
+    hasUsableToken() ? "checking" : "signed-out"
   ));
-  const [retryCount, setRetryCount] = useState(0);
+  const [authAttempt, setAuthAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!hasUsableToken()) clearSession();
+  }, []);
 
   useEffect(() => {
     if (status !== "checking") return undefined;
 
     const controller = new AbortController();
     const version = ++requestVersion.current;
+    const requestToken = getToken();
 
     apiRequest("/auth/me", { signal: controller.signal })
       .then(({ user }) => {
-        if (version !== requestVersion.current) return;
+        if (version !== requestVersion.current || requestToken !== getToken()) return;
 
         if (!user || !isStudentPortalRole(user.role)) {
           clearSession();
@@ -33,11 +38,15 @@ export default function RequireStudentAuth({ children }) {
           return;
         }
 
-        saveSession(getToken(), user);
+        saveSession(requestToken, user, { notify: false });
         setStatus("authenticated");
       })
       .catch((error) => {
         if (version !== requestVersion.current || error.name === "AbortError") return;
+        if (requestToken !== getToken()) {
+          setStatus(hasUsableToken() ? "checking" : "signed-out");
+          return;
+        }
 
         if (error.status === 401 || error.status === 403) {
           clearSession();
@@ -49,23 +58,31 @@ export default function RequireStudentAuth({ children }) {
       });
 
     return () => controller.abort();
-  }, [status, retryCount]);
+  }, [status, authAttempt]);
 
   useEffect(() => {
-    const invalidate = () => {
+    const refreshSession = () => {
       requestVersion.current += 1;
-      setStatus("signed-out");
+      if (hasUsableToken()) {
+        setStatus("checking");
+        setAuthAttempt((attempt) => attempt + 1);
+      } else {
+        if (getToken()) clearSession();
+        setStatus("signed-out");
+      }
     };
     const handleStorage = (event) => {
-      if (event.key === "kampuslyToken" || event.key === "kampuslyProfile") {
-        if (!hasUsableStoredSession()) invalidate();
+      if (!event.key || ["kampuslyToken", "kampuslyProfile", "kampuslyUser"].includes(event.key)) {
+        refreshSession();
       }
     };
 
-    window.addEventListener("kampusly:session-expired", invalidate);
+    window.addEventListener("kampusly:session-expired", refreshSession);
+    window.addEventListener("kampusly:session-updated", refreshSession);
     window.addEventListener("storage", handleStorage);
     return () => {
-      window.removeEventListener("kampusly:session-expired", invalidate);
+      window.removeEventListener("kampusly:session-expired", refreshSession);
+      window.removeEventListener("kampusly:session-updated", refreshSession);
       window.removeEventListener("storage", handleStorage);
     };
   }, []);
@@ -83,8 +100,8 @@ export default function RequireStudentAuth({ children }) {
             type="button"
             className="button button-primary"
             onClick={() => {
-              if (hasUsableStoredSession()) {
-                setRetryCount((count) => count + 1);
+              if (hasUsableToken()) {
+                setAuthAttempt((count) => count + 1);
                 setStatus("checking");
               } else {
                 setStatus("signed-out");

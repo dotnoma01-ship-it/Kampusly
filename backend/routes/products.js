@@ -1,7 +1,7 @@
 ﻿const express = require("express");
 const mongoose = require("mongoose");
 const Product = require("../models/Product");
-const { protect } = require("../middleware/auth");
+const { protect, vendorOnly } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -57,7 +57,7 @@ router.get("/", async (req, res) => {
   });
 });
 
-router.post("/", async (req, res, next) => {
+router.post("/", vendorOnly, async (req, res, next) => {
   try {
     const {
       title,
@@ -133,7 +133,7 @@ router.post("/:id/save", async (req, res, next) => {
   }
 });
 
-router.patch("/:id/status", async (req, res, next) => {
+router.patch("/:id/status", vendorOnly, async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({
@@ -181,7 +181,7 @@ router.patch("/:id/status", async (req, res, next) => {
   }
 });
 
-router.delete("/:id", async (req, res, next) => {
+router.delete("/:id", vendorOnly, async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({
